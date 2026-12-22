@@ -2,6 +2,7 @@ from fastapi import FastAPI
 from fastapi.middleware.cors import CORSMiddleware
 
 from app.api.auth import router as auth_router
+from app.api.cart_order import router as cart_order_router
 from app.api.commerce import router as commerce_router
 from app.api.eval import router as eval_router
 from app.config import settings
@@ -20,6 +21,7 @@ app.add_middleware(
 app.include_router(auth_router)
 app.include_router(eval_router)
 app.include_router(commerce_router)
+app.include_router(cart_order_router)
 
 
 @app.get("/health")

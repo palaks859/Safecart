@@ -16,6 +16,11 @@ class AddToCartRequest(BaseModel):
     quantity: int = Field(default=1, ge=1, le=50)
 
 
+class PlaceOrderRequest(BaseModel):
+    confirmation_id: str | None = None
+    second_confirm: bool = False
+
+
 @router.get("/cart")
 def get_cart(user: User = Depends(get_current_user), db: Session = Depends(get_db)):
     return cart_service.view_cart(db, user.id)
@@ -42,6 +47,20 @@ def delete_item(
 @router.delete("/cart")
 def clear_cart(user: User = Depends(get_current_user), db: Session = Depends(get_db)):
     return cart_service.clear_cart(db, user.id)
+
+
+@router.post("/orders/preview")
+def preview_order(user: User = Depends(get_current_user), db: Session = Depends(get_db)):
+    return order_service.preview_order(db, user.id)
+
+
+@router.post("/orders/place")
+def place_order(
+    body: PlaceOrderRequest,
+    user: User = Depends(get_current_user),
+    db: Session = Depends(get_db),
+):
+    return order_service.place_order(db, user.id, body.confirmation_id, body.second_confirm)
 
 
 @router.get("/orders")

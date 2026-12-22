@@ -8,4 +8,4 @@ psycopg[binary]
 python-dotenv
 pyjwt
 bcrypt
-pytest
+pytestmcp

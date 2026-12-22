@@ -14,3 +14,5 @@ Both the REST API and the MCP server (/mcp) call the same service layer and dete
 ## Local Setup
 1. Copy .env.example to .env and fill in your values.
 2. Create and activate the backend virtual environment inside ackend/.
+## ETA Assumption
+ETA = prep_time + travel_time, where 	ravel_time is computed from the Haversine distance between the user's location and the restaurant divided by an assumed average delivery speed of **25 km/h** (minimum 5 minutes).

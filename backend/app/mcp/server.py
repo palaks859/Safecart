@@ -2,7 +2,7 @@ from contextvars import ContextVar
 from typing import Any
 from fastapi import HTTPException
 import jwt
-from mcp.server.fastmcp import FastMCP
+from mcp.server.mcpserver import MCPServer
 from starlette.middleware.base import BaseHTTPMiddleware
 from starlette.responses import JSONResponse
 
@@ -16,7 +16,7 @@ from app.services import search as search_service
 
 current_user_id_var: ContextVar[int | None] = ContextVar("current_user_id", default=None)
 
-mcp = FastMCP("SafeCart (Twiggy Genie)")
+mcp = MCPServer("SafeCart (Twiggy Genie)")
 
 
 def _require_user_id() -> int:

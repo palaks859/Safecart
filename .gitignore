@@ -22,3 +22,4 @@ frontend/dist/
 Thumbs.db
 .vscode/
 .idea/
+.neon

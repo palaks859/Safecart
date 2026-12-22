@@ -39,7 +39,7 @@ def run_migrations_online() -> None:
             context.run_migrations()
 
 
-if context.op.is_offline_mode():
+if context.is_offline_mode():
     run_migrations_offline()
 else:
     run_migrations_online()

@@ -2,6 +2,7 @@ from fastapi import FastAPI
 from fastapi.middleware.cors import CORSMiddleware
 
 from app.api.auth import router as auth_router
+from app.api.eval import router as eval_router
 from app.config import settings
 
 app = FastAPI(title="SafeCart (Twiggy Genie)", version="0.1.0")
@@ -16,6 +17,7 @@ app.add_middleware(
 )
 
 app.include_router(auth_router)
+app.include_router(eval_router)
 
 
 @app.get("/health")

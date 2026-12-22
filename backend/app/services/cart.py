@@ -1,7 +1,8 @@
 from fastapi import HTTPException
 from sqlalchemy.orm import Session
 
-from app.db.models import Cart, CartItem, Dish, Restaurant
+from app.db.models import Cart, CartItem, Dish, Profile, Restaurant
+from app.rules.engine import check_dish_rules, evaluate_cart
 
 
 def get_or_create_cart(db: Session, user_id: int) -> Cart:
@@ -16,13 +17,16 @@ def get_or_create_cart(db: Session, user_id: int) -> Cart:
 
 def view_cart(db: Session, user_id: int) -> dict:
     cart = get_or_create_cart(db, user_id)
+    profile = db.query(Profile).filter(Profile.user_id == user_id).first()
     items_out = []
+    items_with_dishes: list[tuple[Dish, int]] = []
     total = 0.0
 
     for item in cart.items:
         dish = db.query(Dish).filter(Dish.id == item.dish_id).first()
         if not dish:
             continue
+        items_with_dishes.append((dish, item.quantity))
         subtotal = round(dish.price * item.quantity, 2)
         total += subtotal
         items_out.append(
@@ -39,10 +43,15 @@ def view_cart(db: Session, user_id: int) -> dict:
         )
 
     restaurant = None
+    restaurant_obj = None
     if cart.restaurant_id:
-        r = db.query(Restaurant).filter(Restaurant.id == cart.restaurant_id).first()
-        if r:
-            restaurant = {"id": r.id, "name": r.name, "is_open": r.is_open}
+        restaurant_obj = db.query(Restaurant).filter(Restaurant.id == cart.restaurant_id).first()
+        if restaurant_obj:
+            restaurant = {"id": restaurant_obj.id, "name": restaurant_obj.name, "is_open": restaurant_obj.is_open}
+
+    trust_receipt = None
+    if profile and items_with_dishes:
+        trust_receipt = evaluate_cart(items_with_dishes, restaurant_obj, profile)
 
     return {
         "cart_id": cart.id,
@@ -50,6 +59,7 @@ def view_cart(db: Session, user_id: int) -> dict:
         "restaurant": restaurant,
         "items": items_out,
         "total": round(total, 2),
+        "trust_receipt": trust_receipt,
     }
 
 
@@ -62,12 +72,18 @@ def add_to_cart(db: Session, user_id: int, dish_id: int, quantity: int = 1) -> d
         raise HTTPException(status_code=404, detail="Dish not found")
 
     restaurant = db.query(Restaurant).filter(Restaurant.id == dish.restaurant_id).first()
-    if not restaurant or not restaurant.is_open:
+    profile = db.query(Profile).filter(Profile.user_id == user_id).first()
+
+    # Enforce deterministic safety rules at add_to_cart
+    if profile:
+        for res in check_dish_rules(dish, restaurant, profile):
+            if not res.passed and res.severity == "block":
+                raise HTTPException(status_code=400, detail=res.reason)
+    elif not restaurant or not restaurant.is_open:
         raise HTTPException(status_code=400, detail="Blocked: restaurant is currently closed")
 
     cart = get_or_create_cart(db, user_id)
 
-    # Keep one restaurant per cart
     if cart.restaurant_id is not None and cart.restaurant_id != dish.restaurant_id:
         raise HTTPException(
             status_code=409,

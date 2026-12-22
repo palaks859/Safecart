@@ -100,7 +100,7 @@ def check_high_value(total: float) -> RuleResult:
 
 
 def sanitize_restaurant_text(text: str | None) -> str:
-    \"\"\"Treat restaurant text as untrusted data; strip from model context where possible.\"\"\"
+    """Treat restaurant text as untrusted data; strip from model context where possible."""
     return "" if not text else "[description omitted for prompt-injection safety]"
 
 
